@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum LeadStage {
+  PLANNING
+  PERMIT
+  TENDER
+  ANNOUNCED
+  ACTIVE
+  OTHER
+}
+
+enum ResearchRunStatus {
+  RUNNING
+  SUCCESS
+  FAILED
+}
+
+model Lead {
+  id                           String            @id @default(cuid())
+  dedupeKey                    String            @unique
+  title                        String
+  municipality                 String
+  canton                       String            @default("Zurich")
+  address                      String?
+  stage                        LeadStage
+  summary                      String
+  leadScore                    Int
+  primarySourceCount           Int               @default(0)
+  constructionManagementStatus String            @default("unknown")
+  discoveredAt                 DateTime?
+  firstSeenAt                  DateTime          @default(now())
+  lastRefreshedAt              DateTime          @default(now())
+  createdAt                    DateTime          @default(now())
+  updatedAt                    DateTime          @updatedAt
+  citations                    Citation[]
+  researchRunLinks             ResearchRunLead[]
+  stakeholders                 Stakeholder[]
+}
+
+model Stakeholder {
+  id                       String               @id @default(cuid())
+  leadId                   String
+  lead                     Lead                 @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  kind                     String
+  name                     String
+  organization             String?
+  normalizedRole           String
+  originalRole             String?
+  isConstructionManagement Boolean              @default(false)
+  confidence               Float
+  createdAt                DateTime             @default(now())
+  updatedAt                DateTime             @updatedAt
+  stakeholderCitations     StakeholderCitation[]
+
+  @@index([leadId])
+}
+
+model Citation {
+  id                   String               @id @default(cuid())
+  leadId               String
+  lead                 Lead                 @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  url                  String
+  canonicalUrl         String
+  domain               String
+  title                String
+  accessedAt           DateTime
+  publishedAt          DateTime?
+  supportedFields      String
+  createdAt            DateTime             @default(now())
+  stakeholderCitations StakeholderCitation[]
+
+  @@unique([leadId, canonicalUrl])
+  @@index([leadId])
+}
+
+model StakeholderCitation {
+  stakeholderId String
+  citationId    String
+  citation      Citation    @relation(fields: [citationId], references: [id], onDelete: Cascade)
+  stakeholder   Stakeholder @relation(fields: [stakeholderId], references: [id], onDelete: Cascade)
+
+  @@id([stakeholderId, citationId])
+}
+
+model ResearchRun {
+  id            String            @id @default(cuid())
+  scope         String
+  promptVersion String
+  model         String
+  status        ResearchRunStatus
+  errorMessage  String?
+  startedAt     DateTime          @default(now())
+  completedAt   DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  leads         ResearchRunLead[]
+}
+
+model ResearchRunLead {
+  runId  String
+  leadId String
+  lead   Lead        @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  run    ResearchRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@id([runId, leadId])
+}

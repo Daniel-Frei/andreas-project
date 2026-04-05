@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bauleads Zuerich
 
-## Getting Started
+Interne Lead-Dashboard fuer fruehe Bauprojekte im Kanton Zuerich. Die App recherchiert mit OpenAI `responses` + `web_search`, normalisiert die Ergebnisse in SQLite und zeigt projektrelevante Firmen, Personen und besonders Bauleitungsrollen mit Quellen an.
 
-First, run the development server:
+## Stack
+
+- Next.js 16 App Router
+- TypeScript
+- Tailwind CSS 4
+- Prisma + SQLite
+- OpenAI Responses API mit `gpt-5.4-mini`
+- Vitest + React Testing Library
+
+## Setup
+
+1. Umgebungsvariablen anlegen:
+
+```bash
+copy .env.example .env
+```
+
+2. Datenbank initialisieren:
+
+```bash
+npm run db:push
+```
+
+3. Entwicklungsserver starten:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Wichtige Variablen
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `OPENAI_API_KEY`: erforderlich fuer Webrecherche
+- `OPENAI_MODEL`: Standard `gpt-5.4-mini`
+- `LEAD_CACHE_TTL_HOURS`: Standard `24`
+- `LEAD_LOOKBACK_DAYS`: Standard `180`
+- `RESEARCH_MAX_PROJECTS`: Standard `8`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## API
 
-## Learn More
+- `GET /api/leads`
+- `GET /api/leads/:id`
+- `POST /api/research/refresh`
 
-To learn more about Next.js, take a look at the following resources:
+`GET /api/leads` akzeptiert optionale Query-Parameter:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `municipality`
+- `stage`
+- `q`
+- `constructionManagementKnown=true`
+- `recencyDays=30`
+- `refreshIfStale=1`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Tests
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run test:run
+```
